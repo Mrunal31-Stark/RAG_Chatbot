@@ -37,7 +37,7 @@ router = APIRouter(tags=["Chat"])
 
 VECTOR_STORE_PATH = Path(__file__).resolve().parent.parent / "data" / "vector_store.json"
 RETRIEVAL_TOP_K = 3
-SIMILARITY_THRESHOLD = 0.7
+SIMILARITY_THRESHOLD = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.35"))
 LLM_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
 MAX_SESSION_MESSAGES = 5
 
@@ -287,6 +287,14 @@ def chat(request: ChatRequest) -> ChatResponse:
         k=RETRIEVAL_TOP_K,
         threshold=SIMILARITY_THRESHOLD,
     )
+    logger.info(
+        "Chat retrieval for session '%s': total_docs=%s user_docs=%s retrieved=%s threshold=%.2f",
+        session_id,
+        len(documents),
+        len(get_user_documents_for_session(session_id)),
+        len(retrieved),
+        SIMILARITY_THRESHOLD,
+    )
     if not retrieved:
         add_message(session_id, "assistant", NO_CONTEXT_FALLBACK)
         return ChatResponse(reply=NO_CONTEXT_FALLBACK, retrievedChunks=0)
@@ -329,5 +337,6 @@ def debug_session(session_id: str) -> dict[str, Any]:
         "globalChunks": len(global_documents),
         "userChunks": len(scoped_documents),
         "totalChunks": len(global_documents) + len(scoped_documents),
+        "similarityThreshold": SIMILARITY_THRESHOLD,
         "sampleUserChunk": scoped_documents[0]["content"][:200] if scoped_documents else "",
     }

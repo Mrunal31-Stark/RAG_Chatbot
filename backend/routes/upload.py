@@ -109,16 +109,19 @@ async def upload_document(
             detail="embedding generation failed for uploaded document.",
         )
 
-    owner_key = resolve_document_owner(session_id)
+    owner_keys = {
+        key for key in {resolve_document_owner(session_id), session_id} if key
+    }
     with user_documents_lock:
-        bucket = user_documents.setdefault(owner_key, [])
-        bucket.extend(chunk_records)
+        for owner_key in owner_keys:
+            bucket = user_documents.setdefault(owner_key, [])
+            bucket.extend(chunk_records)
     save_user_documents()
 
     logger.info(
-        "Indexed %s chunks for owner '%s' (session '%s'). Total user chunks: %s",
+        "Indexed %s chunks for owners %s (session '%s'). Total user chunks: %s",
         len(chunk_records),
-        owner_key,
+        sorted(owner_keys),
         session_id,
         len(get_user_documents_for_session(session_id)),
     )

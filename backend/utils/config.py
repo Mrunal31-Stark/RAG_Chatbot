@@ -12,7 +12,7 @@ class Settings:
     app_name: str = os.getenv("APP_NAME", "RAG GenAI Assistant")
     app_env: str = os.getenv("APP_ENV", "development")
     app_host: str = os.getenv("APP_HOST", "0.0.0.0")
-    app_port: int = int(os.getenv("APP_PORT", "8000"))
+    app_port: int = int(os.getenv("PORT") or os.getenv("APP_PORT", "8000"))
     cors_origins: list[str] = None
 
     def __post_init__(self) -> None:
