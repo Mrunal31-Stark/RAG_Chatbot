@@ -44,6 +44,11 @@ README.md
 
 ### Setup
 
+No API key required — embeddings and chat generation both run locally
+(`sentence-transformers/all-MiniLM-L6-v2` for embeddings, `Qwen2.5-1.5B-Instruct` GGUF via
+`llama-cpp-python` for generation). The chat model (~1GB) downloads to `backend/models/` the first
+time it's loaded.
+
 ```bash
 cd backend
 python -m venv .venv
@@ -51,6 +56,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env
+python scripts/ingest.py
 ```
 
 ### Run

@@ -2,7 +2,9 @@ fastapi
 uvicorn
 numpy
 python-dotenv
-google-genai
+sentence-transformers
+llama-cpp-python
+huggingface_hub
 bcrypt
 pypdf
 python-multipart

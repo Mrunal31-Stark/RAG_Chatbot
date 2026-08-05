@@ -1,4 +1,4 @@
-"""Chat route for RAG-style retrieval and Gemini generation."""
+"""Chat route for RAG-style retrieval and local LLM generation."""
 
 from __future__ import annotations
 
@@ -12,14 +12,8 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
-try:
-    from google import genai
-    from google.genai import errors as genai_errors
-except ImportError:  # pragma: no cover - depends on installed packages
-    genai = None  # type: ignore[assignment]
-    genai_errors = None  # type: ignore[assignment]
-
 from utils.embeddings import get_query_embedding
+from utils.local_llm import LocalLLMError, generate_reply
 from utils.runtime_store import (
     get_user_documents_for_session,
     resolve_document_owner,
@@ -38,23 +32,11 @@ router = APIRouter(tags=["Chat"])
 VECTOR_STORE_PATH = Path(__file__).resolve().parent.parent / "data" / "vector_store.json"
 RETRIEVAL_TOP_K = 3
 SIMILARITY_THRESHOLD = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.35"))
-LLM_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
 MAX_SESSION_MESSAGES = 5
 
 NO_CONTEXT_FALLBACK = (
     "I don't know"
 )
-
-_client: Any | None = None
-_client_api_key: str | None = None
-
-
-def _normalize_model_name(model_name: str) -> str:
-    """Accept both `models/...` and bare model names."""
-    cleaned = model_name.strip()
-    if cleaned.startswith("models/"):
-        return cleaned.split("/", 1)[1]
-    return cleaned
 
 
 class ChatRequest(BaseModel):
@@ -71,40 +53,6 @@ class ChatResponse(BaseModel):
 
     reply: str
     retrievedChunks: int
-
-
-class GeminiAPIError(Exception):
-    """Raised when Gemini API returns an error response."""
-
-
-class GeminiTimeoutError(GeminiAPIError):
-    """Raised when Gemini API request times out."""
-
-
-def _get_genai_client() -> Any:
-    """Create/reuse Gemini client configured from environment."""
-    global _client
-    global _client_api_key
-
-    if genai is None:
-        raise GeminiAPIError(
-            "google-genai is not installed. Install it to enable Gemini calls."
-        )
-
-    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not api_key:
-        raise GeminiAPIError("Gemini API key is not configured.")
-
-    if _client is not None and _client_api_key == api_key:
-        return _client
-
-    try:
-        _client = genai.Client(api_key=api_key)
-        _client_api_key = api_key
-    except Exception as exc:  # pragma: no cover - external SDK behavior
-        raise GeminiAPIError(f"Failed to initialize Gemini client: {exc}") from exc
-
-    return _client
 
 
 def add_message(session_id: str, role: str, content: str) -> None:
@@ -195,63 +143,6 @@ def _build_prompt(
     )
 
 
-def _extract_reply(response: Any) -> str:
-    """Extract generated text from Gemini response."""
-    text = getattr(response, "text", None)
-    if isinstance(text, str) and text.strip():
-        return text.strip()
-
-    candidates = getattr(response, "candidates", None)
-    if not isinstance(candidates, list):
-        return ""
-
-    text_segments: list[str] = []
-    for candidate in candidates:
-        content = getattr(candidate, "content", None)
-        parts = getattr(content, "parts", None)
-        if not isinstance(parts, list):
-            continue
-        for part in parts:
-            piece = getattr(part, "text", None)
-            if isinstance(piece, str) and piece.strip():
-                text_segments.append(piece.strip())
-
-    return "\n".join(text_segments).strip()
-
-
-def _call_gemini_llm(prompt: str) -> str:
-    """Call Gemini LLM through google-genai SDK and return generated text."""
-    client = _get_genai_client()
-
-    try:
-        response = client.models.generate_content(
-            model=_normalize_model_name(LLM_MODEL),
-            contents=prompt,
-            config={
-                "temperature": 0.2,
-                "max_output_tokens": 512,
-            },
-        )
-    except Exception as exc:  # pragma: no cover - external SDK behavior
-        message = str(exc)
-        logger.error("Gemini chat API request failed: %s", message)
-        api_error_type = getattr(genai_errors, "APIError", None)
-        if api_error_type is not None and isinstance(exc, api_error_type):
-            status = getattr(exc, "status", None)
-            if status in (408, 504):
-                raise GeminiTimeoutError("Gemini API request timed out.") from exc
-            raise GeminiAPIError(f"Gemini API failure: {message}") from exc
-
-        if "timeout" in message.lower() or "deadline" in message.lower():
-            raise GeminiTimeoutError("Gemini API request timed out.") from exc
-        raise GeminiAPIError(f"Gemini API failure: {message}") from exc
-
-    reply = _extract_reply(response)
-    if not reply:
-        raise GeminiAPIError("Gemini API returned an empty response.")
-    return reply
-
-
 @router.post("/api/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
     """Process a user message with retrieval-augmented generation."""
@@ -272,7 +163,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     if not query_vector:
         raise HTTPException(
             status_code=502,
-            detail="Gemini API failure while generating query embedding.",
+            detail="Embedding generation failed for query.",
         )
 
     try:
@@ -305,10 +196,8 @@ def chat(request: ChatRequest) -> ChatResponse:
         history=history,
     )
     try:
-        reply = _call_gemini_llm(prompt)
-    except GeminiTimeoutError as exc:
-        raise HTTPException(status_code=504, detail=str(exc)) from exc
-    except GeminiAPIError as exc:
+        reply = generate_reply(prompt)
+    except LocalLLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     add_message(session_id, "assistant", reply)
