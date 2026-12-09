@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 import AuthPanel from "./components/AuthPanel";
@@ -6,6 +6,8 @@ import ChatInput from "./components/ChatInput";
 import ChatWindow from "./components/ChatWindow";
 import UploadPanel from "./components/UploadPanel";
 import {
+  checkHealth,
+  getApiUrl,
   loginUser,
   registerUser,
   sendChatMessage,
@@ -17,6 +19,13 @@ const SESSION_STORAGE_KEY = "rag_assistant_session_id";
 const USERNAME_STORAGE_KEY = "rag_assistant_username";
 const WELCOME_MESSAGE =
   "Ask me anything about machine learning, deep learning, NLP, or model training.";
+
+const BACKEND_STATUS_LABELS = {
+  checking: "Connecting...",
+  waking: "Backend waking up...",
+  online: "Backend online",
+  offline: "Backend offline",
+};
 
 
 function createMessage(role, content, options = {}) {
@@ -73,7 +82,35 @@ function App() {
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [isUploadLoading, setIsUploadLoading] = useState(false);
 
+  const [backendStatus, setBackendStatus] = useState("checking");
+
   const isBusy = isChatLoading || isAuthLoading || isUploadLoading;
+
+  // Ping /health on load. On a free Hugging Face Space this also wakes the container,
+  // so it is warming up while the user types the first question.
+  useEffect(() => {
+    let cancelled = false;
+    let timer;
+    let attempts = 0;
+
+    const ping = async () => {
+      try {
+        await checkHealth();
+        if (!cancelled) setBackendStatus("online");
+      } catch {
+        attempts += 1;
+        if (cancelled) return;
+        setBackendStatus(attempts >= 12 ? "offline" : "waking");
+        if (attempts < 12) timer = setTimeout(ping, 10000);
+      }
+    };
+
+    ping();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const persistSession = (nextSessionId, username = "") => {
     if (typeof window === "undefined") {
@@ -179,6 +216,16 @@ function App() {
     setIsUploadLoading(true);
     try {
       return await uploadDocument({ sessionId, file });
+    } catch (uploadError) {
+      // Accounts and login sessions live in backend memory, so a restart (or a Space
+      // waking from sleep) invalidates the stored sessionId. Drop the stale login.
+      if (currentUser && uploadError?.status === 401) {
+        handleLogout();
+        throw new Error(
+          "Your login expired because the server restarted. Register or log in again, then retry the upload."
+        );
+      }
+      throw uploadError;
     } finally {
       setIsUploadLoading(false);
     }
@@ -219,6 +266,12 @@ function App() {
             </div>
 
             <div className="chat-header-actions">
+              <span
+                className={`status-pill status-${backendStatus}`}
+                title={getApiUrl()}
+              >
+                {BACKEND_STATUS_LABELS[backendStatus]}
+              </span>
               <span className="session-pill" title={sessionId}>
                 {currentUser ? `User: ${currentUser}` : "Guest Session"}
               </span>

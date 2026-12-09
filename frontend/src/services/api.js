@@ -6,6 +6,33 @@ function getBaseUrl() {
 }
 
 
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+
+export function getApiUrl() {
+  return getBaseUrl();
+}
+
+
+async function request(path, options) {
+  try {
+    return await fetch(`${getBaseUrl()}${path}`, options);
+  } catch {
+    // fetch only rejects on network/CORS failures, never on HTTP error codes.
+    throw new ApiError(
+      `Can't reach the backend at ${getBaseUrl()}. If it's a Hugging Face Space it may be ` +
+        "waking up from sleep, so try again in a minute."
+    );
+  }
+}
+
+
 async function parseResponse(response) {
   let payload = {};
   try {
@@ -15,7 +42,7 @@ async function parseResponse(response) {
   }
 
   if (!response.ok) {
-    throw new Error(payload.error || "Request failed.");
+    throw new ApiError(payload.error || `Request failed (HTTP ${response.status}).`, response.status);
   }
 
   return payload;
@@ -23,7 +50,7 @@ async function parseResponse(response) {
 
 
 export async function sendChatMessage({ sessionId, message }) {
-  const response = await fetch(`${getBaseUrl()}/api/chat`, {
+  const response = await request("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -37,7 +64,7 @@ export async function sendChatMessage({ sessionId, message }) {
 
 
 export async function registerUser({ username, password }) {
-  const response = await fetch(`${getBaseUrl()}/api/register`, {
+  const response = await request("/api/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -48,7 +75,7 @@ export async function registerUser({ username, password }) {
 
 
 export async function loginUser({ username, password }) {
-  const response = await fetch(`${getBaseUrl()}/api/login`, {
+  const response = await request("/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -63,7 +90,7 @@ export async function uploadDocument({ sessionId, file }) {
   formData.append("sessionId", sessionId);
   formData.append("file", file);
 
-  const response = await fetch(`${getBaseUrl()}/api/upload`, {
+  const response = await request("/api/upload", {
     method: "POST",
     body: formData,
   });
@@ -73,9 +100,13 @@ export async function uploadDocument({ sessionId, file }) {
 
 
 export async function getSessionDebugInfo(sessionId) {
-  const response = await fetch(
-    `${getBaseUrl()}/api/debug/session/${encodeURIComponent(sessionId)}`
-  );
+  const response = await request(`/api/debug/session/${encodeURIComponent(sessionId)}`);
 
+  return parseResponse(response);
+}
+
+
+export async function checkHealth() {
+  const response = await request("/health");
   return parseResponse(response);
 }

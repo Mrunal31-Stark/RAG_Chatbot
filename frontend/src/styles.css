@@ -243,6 +243,32 @@ body {
   font-weight: 700;
 }
 
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.36rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid rgba(190, 205, 219, 0.95);
+  background: rgba(255, 255, 255, 0.92);
+  color: #355065;
+}
+
+.status-pill::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.status-online::before { background: #16a34a; }
+.status-waking::before,
+.status-checking::before { background: #f59e0b; }
+.status-offline::before { background: #dc2626; }
+
 .message-list {
   flex: 1;
   overflow-y: auto;
