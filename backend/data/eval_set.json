@@ -1,0 +1,37 @@
+[
+  {
+    "question": "What is machine learning?",
+    "expectedDocId": "doc_001",
+    "expectKeywords": ["learn", "patterns", "data"]
+  },
+  {
+    "question": "What is overfitting?",
+    "expectedDocId": "doc_003",
+    "expectKeywords": ["noise", "training"]
+  },
+  {
+    "question": "What does NLP stand for and what does it do?",
+    "expectedDocId": "doc_004",
+    "expectKeywords": ["language"]
+  },
+  {
+    "question": "What tasks does computer vision handle?",
+    "expectedDocId": "doc_005",
+    "expectKeywords": ["image"]
+  },
+  {
+    "question": "How is model evaluation measured for classification?",
+    "expectedDocId": "doc_006",
+    "expectKeywords": ["accuracy", "precision", "recall"]
+  },
+  {
+    "question": "What's the difference between training and inference?",
+    "expectedDocId": "doc_007",
+    "expectKeywords": ["loss", "parameters"]
+  },
+  {
+    "question": "What is the capital of France?",
+    "expectedDocId": null,
+    "expectKeywords": ["I don't know"]
+  }
+]

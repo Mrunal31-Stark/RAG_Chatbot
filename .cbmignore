@@ -1,0 +1,12 @@
+# Build outputs / generated
+frontend/dist/
+frontend/node_modules/
+backend/.venv/
+backend/models/
+
+# Caches
+**/__pycache__/
+**/*.pyc
+
+# VCS
+.git/

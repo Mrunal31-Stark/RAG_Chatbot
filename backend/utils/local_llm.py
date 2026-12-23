@@ -96,8 +96,12 @@ def _get_llm() -> Any:
     return _llm
 
 
-def generate_reply(prompt: str, max_tokens: int = 256) -> str:
-    """Generate a chat reply from the local model for a fully-built prompt."""
+def generate_reply(prompt: str, max_tokens: int = 256) -> tuple[str, dict[str, int]]:
+    """Generate a chat reply from the local model for a fully-built prompt.
+
+    Returns (reply, usage) where usage has "prompt_tokens" and
+    "completion_tokens" (0 if the model didn't report them).
+    """
     llm = _get_llm()
 
     with _llm_lock:
@@ -120,4 +124,10 @@ def generate_reply(prompt: str, max_tokens: int = 256) -> str:
     if not reply:
         raise LocalLLMError("Local LLM returned an empty response.")
 
-    return reply
+    usage = response.get("usage", {}) if isinstance(response, dict) else {}
+    token_usage = {
+        "prompt_tokens": int(usage.get("prompt_tokens", 0) or 0),
+        "completion_tokens": int(usage.get("completion_tokens", 0) or 0),
+    }
+
+    return reply, token_usage

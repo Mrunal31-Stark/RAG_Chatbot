@@ -5,6 +5,10 @@ backend/**/*.pyc
 backend/.env
 backend/models/
 backend/data/user_documents.json
+backend/data/metrics.jsonl
+
+# Local MCP tooling config (machine-specific absolute paths)
+.mcp.json
 
 # Node
 frontend/node_modules/
