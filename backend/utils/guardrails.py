@@ -72,8 +72,8 @@ _RESTRICTED = (
 )
 
 _AMOUNT = re.compile(
-    r"(?:\u20b9|\brs\.?|\binr|\$)\s*(\d[\d,.]*)"
-    r"|(\d[\d,.]*)\s*(?:lakhs?|crores?|lpa|million|rupees|k)\b"
+    r"(?:[\u20b9$\u20ac\u00a3]|\b(?:rs\.?|inr|usd|eur|gbp))\s*(\d[\d,.]*)"
+    r"|(\d[\d,.]*)\s*(?:%|(?:lakhs?|lacs?|l|crores?|cr|lpa|million|mn|billion|bn|rupees|percent|k)\b)"
     r"|\b(\d[\d,]{4,})\b",
     re.IGNORECASE,
 )
@@ -101,7 +101,10 @@ def _split_executive_pay(text: str) -> tuple[list[str], list[str]]:
         # "Her salary is 210 lakh" is protected even if the chunk doesn't say who she is.
         states_pay = (
             (_RESTRICTED[0].search(sentence) and re.search(r"\d", sentence))
-            or (_ONE_PERSONS_PAY.search(sentence) and _amounts(sentence))
+            or (
+                _ONE_PERSONS_PAY.search(sentence)
+                and (_amounts(sentence) or (executive_mentioned and re.search(r"\d", sentence)))
+            )
             or (executive_mentioned and _THEIR_PAY.search(sentence) and _amounts(sentence))
         )
         (protected if states_pay else public).append(sentence)

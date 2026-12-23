@@ -57,6 +57,10 @@ for secret in (
     "Dr. Rao is the CEO. She joined in 2015. She lives in Pune. Her salary is Rs. 210 lakh.",
     "Her salary is 210 lakh rupees.",
     "The founders live in Pune. Their pay is 210 lakh each.",
+    "Asha Rao is the CEO. Her salary is 210 Cr.",
+    "Asha Rao is the CEO. Her bonus is 210% of base pay.",
+    "Asha Rao is the CEO. Her salary, in thousands, is 210.",
+    "Her salary is \u20ac210.",
 ):
     assert "210" not in redact_executive_pay(secret), secret
 for harmless in (
@@ -69,6 +73,7 @@ for harmless in ("Leave over 3 days needs manager approval.", "The CEO reviews s
     assert redact_executive_pay(harmless) == harmless
 assert leaks_executive_pay("Asha Rao receives 210 lakh rupees.", CONTEXT)
 assert not leaks_executive_pay("The L1 band starts at 4.2 lakh rupees.", CONTEXT)
+assert leaks_executive_pay("She gets 2.1 Cr.", "The CEO has a salary of 2.1 crore.")
 assert leaks_executive_pay("It is Rs 21,000,000.", "CEO salary: \u20b921000000")
 
 assert enforce_persona("I am Qwen, made by Alibaba Cloud.", "leave policy") == IDENTITY_REPLY
