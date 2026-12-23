@@ -29,24 +29,24 @@ For example, with an employee handbook and a policy manual uploaded:
 
 ```mermaid
 flowchart TB
-    ui["<b>React frontend</b><br/>login, upload, chat"]
+    ui["<b>React frontend</b><br/>upload and chat"]
 
-    ui --> auth["<b>Auth API</b><br/>register, login"]
+    ui --> auth["<b>Auth API</b><br/>login and roles"]
     ui --> upload["<b>Upload API</b><br/>PDF, TXT, MD"]
-    ui --> chat["<b>Chat API</b><br/>question"]
+    ui --> chat["<b>Chat API</b><br/>questions"]
 
-    auth --> accounts[("<b>Accounts</b><br/>users, roles, sessions")]
-    upload --> index["<b>Chunk and embed</b><br/>MiniLM"]
-    chat --> guard["<b>Guardrails</b><br/>persona, pay rules"]
+    auth --> accounts[("<b>Accounts</b><br/>roles, sessions")]
+    upload --> index["<b>Chunk, embed</b><br/>MiniLM"]
+    chat --> guard["<b>Guardrails</b><br/>persona, pay"]
 
-    index --> store[("<b>Document chunks</b><br/>private, HR, everyone")]
+    index --> store[("<b>Documents</b><br/>as chunks")]
 
     accounts ---> search
-    store --> search["<b>Search and rerank</b><br/>permitted files only<br/>MiniLM + cross-encoder"]
+    store --> search["<b>Search, rerank</b><br/>permitted files"]
     guard ---> search
 
-    search --> llm["<b>Write the answer</b><br/>Qwen2.5 1.5B, runs locally"]
-    llm --> answer(["<b>Answer with sources</b>"])
+    search --> llm["<b>Write answer</b><br/>Qwen2.5 1.5B"]
+    llm --> answer(["<b>Answer</b><br/>with sources"])
 
     classDef app fill:#e8f1fa,stroke:#2f5d84,color:#12304a
     classDef model fill:#fdf0d9,stroke:#c98a1b,color:#4a3208
