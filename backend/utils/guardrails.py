@@ -7,6 +7,8 @@ import re
 
 from dotenv import load_dotenv
 
+from utils.chunking import split_sentences
+
 
 load_dotenv()
 
@@ -84,7 +86,8 @@ def _amounts(text: str) -> set[str]:
     }
 
 
-_PRONOUN_PAY = re.compile(rf"\b(?:he|she|they|his|her|their)\b.*\b{_PAY}\b", re.IGNORECASE)
+_ONE_PERSONS_PAY = re.compile(rf"\b(?:he|she|his|her)\b.*\b{_PAY}\b", re.IGNORECASE)
+_THEIR_PAY = re.compile(rf"\b(?:they|their)\b.*\b{_PAY}\b", re.IGNORECASE)
 _EXECUTIVE_MENTION = re.compile(rf"\b{_EXECUTIVE}\b", re.IGNORECASE)
 
 
@@ -92,11 +95,15 @@ def _split_executive_pay(text: str) -> tuple[list[str], list[str]]:
     """Split text into sentences that state an executive's pay and all others."""
     protected: list[str] = []
     public: list[str] = []
-    about_executive = False
-    for sentence in re.split(r"(?<=[.;!?])\s+|\n+", text):
-        refers_back = about_executive and _PRONOUN_PAY.search(sentence)
-        about_executive = bool(_EXECUTIVE_MENTION.search(sentence) or refers_back)
-        states_pay = (_RESTRICTED[0].search(sentence) or refers_back) and re.search(r"\d", sentence)
+    executive_mentioned = False
+    for sentence in split_sentences(text):
+        executive_mentioned = executive_mentioned or bool(_EXECUTIVE_MENTION.search(sentence))
+        # "Her salary is 210 lakh" is protected even if the chunk doesn't say who she is.
+        states_pay = (
+            (_RESTRICTED[0].search(sentence) and re.search(r"\d", sentence))
+            or (_ONE_PERSONS_PAY.search(sentence) and _amounts(sentence))
+            or (executive_mentioned and _THEIR_PAY.search(sentence) and _amounts(sentence))
+        )
         (protected if states_pay else public).append(sentence)
     return protected, public
 
@@ -104,7 +111,7 @@ def _split_executive_pay(text: str) -> tuple[list[str], list[str]]:
 def redact_executive_pay(text: str) -> str:
     """Remove sentences that state an executive's pay, so the LLM never receives them.
 
-    Recognizes an executive's title, or a pronoun right after one. Pay stated next to a
+    Recognizes an executive's title, or a pronoun with an amount. Pay stated next to a
     name alone is not recognized; such files must not be shared with all employees.
     """
     return " ".join(_split_executive_pay(text)[1])
@@ -117,7 +124,7 @@ def leaks_executive_pay(reply: str, context: str) -> bool:
     are not caught.
     """
     protected, public = (
-        _amounts("\n".join(sentences)) for sentences in _split_executive_pay(context)
+        _amounts(" ".join(sentences)) for sentences in _split_executive_pay(context)
     )
     return bool(_amounts(reply) & (protected - public))
 

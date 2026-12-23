@@ -11,10 +11,21 @@ CHUNK_OVERLAP = 20
 MAX_HEADING_WORDS = 6
 
 
-def _split_sentences(text: str, max_words: int) -> list[list[str]]:
+_SENTENCE_END = re.compile(
+    r"(?<=[.!?])(?<!\bRs\.)(?<!\bDr\.)(?<!\bMr\.)(?<!\bMs\.)(?<!\bMrs\.)(?<!\bNo\.)\s+",
+    re.IGNORECASE,
+)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split text after sentence ends, but not after abbreviations such as "Rs."."""
+    return _SENTENCE_END.split(text)
+
+
+def _split_words(text: str, max_words: int) -> list[list[str]]:
     """Split text into sentences as word lists, cutting any longer than max_words."""
     pieces: list[list[str]] = []
-    for sentence in re.split(r"(?<=[.!?])\s+", text):
+    for sentence in split_sentences(text):
         words = sentence.split()
         pieces += [words[i : i + max_words] for i in range(0, len(words), max_words)]
     return pieces
@@ -48,7 +59,7 @@ def chunk_text(
     chunks: list[str] = []
     current: list[list[str]] = []
 
-    for sentence in _split_sentences(text, chunk_size):
+    for sentence in _split_words(text, chunk_size):
         if current and sum(map(len, current)) + len(sentence) > chunk_size:
             limit = min(overlap, chunk_size - len(sentence))
             # A heading such as "Exit policy." belongs with the text after it.

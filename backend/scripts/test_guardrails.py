@@ -52,6 +52,19 @@ CONTEXT = "The CEO, Asha Rao, receives a salary of 210 lakh rupees. The L1 band 
 assert redact_executive_pay(CONTEXT) == "The L1 band starts at 4.2 lakh rupees."
 SPLIT = "Asha Rao is the CEO. Her salary is 210 lakh rupees. She also earns a bonus of 90 lakh. L1 pay starts at 4 lakh."
 assert redact_executive_pay(SPLIT) == "Asha Rao is the CEO. L1 pay starts at 4 lakh."
+for secret in (
+    "The CEO's salary is Rs. 210 lakh.",
+    "Dr. Rao is the CEO. She joined in 2015. She lives in Pune. Her salary is Rs. 210 lakh.",
+    "Her salary is 210 lakh rupees.",
+    "The founders live in Pune. Their pay is 210 lakh each.",
+):
+    assert "210" not in redact_executive_pay(secret), secret
+for harmless in (
+    "Employees receive their salary within 30 days.",
+    "Employees get their bonus of 5,000 rupees in March.",
+    "Each employee gets his salary on day 30.",
+):
+    assert redact_executive_pay(harmless) == harmless
 for harmless in ("Leave over 3 days needs manager approval.", "The CEO reviews salary bands yearly.", "Engineers get their salary on day 30."):
     assert redact_executive_pay(harmless) == harmless
 assert leaks_executive_pay("Asha Rao receives 210 lakh rupees.", CONTEXT)

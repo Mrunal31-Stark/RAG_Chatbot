@@ -6,10 +6,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.chunking import CHUNK_SIZE, chunk_text  # noqa: E402
+from utils.chunking import CHUNK_SIZE, chunk_text, split_sentences  # noqa: E402
 
 assert chunk_text("  ") == []
 assert chunk_text("One. Two.") == ["One. Two."]
+assert split_sentences("Pay is Rs. 500. See Dr. Rao.") == ["Pay is Rs. 500.", "See Dr. Rao."]
 
 # No word is lost and no chunk is too long, whatever the sentence lengths are.
 rng = random.Random(0)
