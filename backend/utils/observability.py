@@ -7,6 +7,7 @@ scripts/metrics_report.py can read back for analysis.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import threading
@@ -18,6 +19,17 @@ logger = logging.getLogger(__name__)
 
 METRICS_PATH = Path(__file__).resolve().parent.parent / "data" / "metrics.jsonl"
 _write_lock = threading.Lock()
+
+
+def _hash_session_id(session_id: str) -> str:
+    """Derive a non-reversible correlation id from a session token.
+
+    sessionId is the bearer credential issued by /api/login and /api/register
+    (see routes/auth.py), so the raw value must never be persisted to disk.
+    A plain SHA-256 digest is sufficient here (no HMAC key needed) because
+    session ids are high-entropy UUIDs, not guessable low-entropy secrets.
+    """
+    return hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:16]
 
 
 def record_chat_metrics(
@@ -37,7 +49,7 @@ def record_chat_metrics(
     """
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "sessionId": session_id,
+        "sessionId": _hash_session_id(session_id),
         "answered": answered,
         "retrievedCount": retrieved_count,
         "topSimilarity": top_similarity,
