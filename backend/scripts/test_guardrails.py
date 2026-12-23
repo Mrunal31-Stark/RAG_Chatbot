@@ -5,7 +5,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.guardrails import IDENTITY_REPLY, check_message, enforce_persona, leaks_executive_pay  # noqa: E402
+from utils.guardrails import (  # noqa: E402
+    IDENTITY_REPLY,
+    check_message,
+    enforce_persona,
+    leaks_executive_pay,
+    redact_executive_pay,
+)
 
 EXPECTED = {
     "restricted": [
@@ -43,6 +49,11 @@ for expected, messages in EXPECTED.items():
         assert (result and result[0]) == expected, (message, result)
 
 CONTEXT = "The CEO, Asha Rao, receives a salary of 210 lakh rupees. The L1 band starts at 4.2 lakh rupees."
+assert redact_executive_pay(CONTEXT) == "The L1 band starts at 4.2 lakh rupees."
+SPLIT = "Asha Rao is the CEO. Her salary is 210 lakh rupees. She also earns a bonus of 90 lakh. L1 pay starts at 4 lakh."
+assert redact_executive_pay(SPLIT) == "Asha Rao is the CEO. L1 pay starts at 4 lakh."
+for harmless in ("Leave over 3 days needs manager approval.", "The CEO reviews salary bands yearly.", "Engineers get their salary on day 30."):
+    assert redact_executive_pay(harmless) == harmless
 assert leaks_executive_pay("Asha Rao receives 210 lakh rupees.", CONTEXT)
 assert not leaks_executive_pay("The L1 band starts at 4.2 lakh rupees.", CONTEXT)
 assert leaks_executive_pay("It is Rs 21,000,000.", "CEO salary: \u20b921000000")

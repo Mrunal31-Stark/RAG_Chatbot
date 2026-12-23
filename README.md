@@ -56,9 +56,10 @@ backend/
    those files, then rerank them with a cross-encoder.
 5. Drop chunks that score too low, or far below the best match. Files that don't answer the question
    drop out here. If nothing is left, reply "I don't know" without calling the LLM.
-6. Generate a reply from the remaining chunks (at most 5), each labelled with its file name.
-7. Replace the reply if it repeats an executive's pay to a non-HR user, or names the underlying model.
-8. Log per-stage latency, outcome, and token usage (`utils/observability.py`).
+6. For non-HR users, remove sentences that state an executive's pay.
+7. Generate a reply from the remaining chunks (at most 5), each labelled with its file name.
+8. Replace the reply if it still repeats an executive's pay to a non-HR user, or names the underlying model.
+9. Log per-stage latency, outcome, and token usage (`utils/observability.py`).
 
 ### Why cosine similarity + reranking
 

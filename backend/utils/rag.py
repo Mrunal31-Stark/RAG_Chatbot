@@ -16,6 +16,7 @@ from utils.guardrails import (
     check_message,
     enforce_persona,
     leaks_executive_pay,
+    redact_executive_pay,
     system_prompt,
 )
 from utils.local_llm import generate_reply
@@ -159,6 +160,10 @@ def answer_question(
         return finish(Answer(reply=reply, outcome=outcome))
 
     chunks = retrieve(question, documents, latency)
+    context = "\n".join(chunk["content"] for chunk in chunks)
+    if not can_see_pay:
+        redacted = [{**c, "content": redact_executive_pay(c["content"])} for c in chunks]
+        chunks = [chunk for chunk in redacted if chunk["content"]]
     if not chunks:
         return finish(Answer(reply=NO_CONTEXT_FALLBACK, outcome="no_context"))
 
@@ -167,7 +172,6 @@ def answer_question(
     reply, usage = generate_reply(prompt, system_prompt=system_prompt(can_see_pay))
     latency["generate"] = (time.perf_counter() - generation_started) * 1000
 
-    context = "\n".join(chunk["content"] for chunk in chunks)
     if not can_see_pay and leaks_executive_pay(reply, context):
         return finish(Answer(reply=RESTRICTED_REPLY, outcome="restricted", usage=usage))
     reply = enforce_persona(reply, context)

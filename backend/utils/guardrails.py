@@ -84,17 +84,41 @@ def _amounts(text: str) -> set[str]:
     }
 
 
+_PRONOUN_PAY = re.compile(rf"\b(?:he|she|they|his|her|their)\b.*\b{_PAY}\b", re.IGNORECASE)
+_EXECUTIVE_MENTION = re.compile(rf"\b{_EXECUTIVE}\b", re.IGNORECASE)
+
+
+def _split_executive_pay(text: str) -> tuple[list[str], list[str]]:
+    """Split text into sentences that state an executive's pay and all others."""
+    protected: list[str] = []
+    public: list[str] = []
+    about_executive = False
+    for sentence in re.split(r"(?<=[.;!?])\s+|\n+", text):
+        refers_back = about_executive and _PRONOUN_PAY.search(sentence)
+        about_executive = bool(_EXECUTIVE_MENTION.search(sentence) or refers_back)
+        states_pay = (_RESTRICTED[0].search(sentence) or refers_back) and re.search(r"\d", sentence)
+        (protected if states_pay else public).append(sentence)
+    return protected, public
+
+
+def redact_executive_pay(text: str) -> str:
+    """Remove sentences that state an executive's pay, so the LLM never receives them.
+
+    Recognizes an executive's title, or a pronoun right after one. Pay stated next to a
+    name alone is not recognized; such files must not be shared with all employees.
+    """
+    return " ".join(_split_executive_pay(text)[1])
+
+
 def leaks_executive_pay(reply: str, context: str) -> bool:
     """Check whether a reply repeats a figure the context gives as executive pay.
 
-    The local model does not reliably follow the system prompt's pay rule, so this
-    enforces it. Rounded or converted figures are not caught.
+    A second line of defense behind redact_executive_pay. Rounded or converted figures
+    are not caught.
     """
-    protected: set[str] = set()
-    public: set[str] = set()
-    for sentence in re.split(r"(?<=[.;!?])\s+|\n+", context):
-        is_protected = _RESTRICTED[0].search(sentence)
-        (protected if is_protected else public).update(_amounts(sentence))
+    protected, public = (
+        _amounts("\n".join(sentences)) for sentences in _split_executive_pay(context)
+    )
     return bool(_amounts(reply) & (protected - public))
 
 

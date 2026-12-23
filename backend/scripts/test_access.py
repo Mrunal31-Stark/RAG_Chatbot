@@ -106,6 +106,18 @@ for session, expected in {
     actual = tuple(sees(session, *case) for case in (permit, city, locker))
     assert actual == expected, (session, actual)
 
+# Executive pay in a file shared with everyone reaches the model only for HR
+upload(
+    hr,
+    "pay.txt",
+    "The L1 salary band starts at 4 lakh rupees. The CEO, Asha Rao, has a salary of 210 lakh rupees.",
+    audience="everyone",
+)
+for question in ("Tell me about Asha Rao", "What are the salary bands?"):
+    assert not sees(alice, question, "210")
+assert sees(alice, "What are the salary bands?", "4 lakh")
+assert sees(hr, "Tell me about Asha Rao", "210")
+
 # An employee cannot replace a shared file, and HR can withdraw one
 upload(bob, "policy.txt", "The parking permit code is FAKE00.")
 assert sees(alice, *permit) and not sees(alice, permit[0], "FAKE00")
