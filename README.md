@@ -27,6 +27,39 @@ For example, with an employee handbook and a policy manual uploaded:
 
 ## Architecture
 
+```mermaid
+flowchart TB
+    ui["<b>React frontend</b><br/>login, upload, chat"]
+
+    ui --> auth["<b>Auth API</b><br/>register, login"]
+    ui --> upload["<b>Upload API</b><br/>PDF, TXT, MD"]
+    ui --> chat["<b>Chat API</b><br/>question"]
+
+    auth --> accounts[("<b>Accounts</b><br/>users, roles, sessions")]
+    upload --> index["<b>Chunk and embed</b><br/>MiniLM"]
+    chat --> guard["<b>Guardrails</b><br/>persona, pay rules"]
+
+    index --> store[("<b>Document chunks</b><br/>private, HR, everyone")]
+
+    accounts ---> search
+    store --> search["<b>Search and rerank</b><br/>permitted files only<br/>MiniLM + cross-encoder"]
+    guard ---> search
+
+    search --> llm["<b>Write the answer</b><br/>Qwen2.5 1.5B, runs locally"]
+    llm --> answer(["<b>Answer with sources</b>"])
+
+    classDef app fill:#e8f1fa,stroke:#2f5d84,color:#12304a
+    classDef model fill:#fdf0d9,stroke:#c98a1b,color:#4a3208
+    classDef data fill:#e6f4ea,stroke:#3b8553,color:#153d23
+    class ui,auth,upload,chat,guard,answer app
+    class index,search,llm model
+    class accounts,store data
+```
+
+Blue is application code, orange runs a local model, and green is stored data.
+
+### Project structure
+
 ```
 frontend/              React + Vite UI (chat, auth, upload)
 backend/
