@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 
-function AuthPanel({ currentUser, isLoading, onLogin, onRegister, onLogout }) {
+function AuthPanel({ currentUser, role, isLoading, onLogin, onRegister, onLogout }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -38,12 +38,13 @@ function AuthPanel({ currentUser, isLoading, onLogin, onRegister, onLogout }) {
       <section className="side-card auth-panel">
         <div className="side-card-header">
           <h2>Account</h2>
-          <p>Authenticated session for uploads and scoped retrieval.</p>
+          <p>You can ask about company documents and your own uploads.</p>
         </div>
 
         <div className="account-card">
           <span className="account-label">Signed in as</span>
           <strong>{currentUser}</strong>
+          <span className="account-role">{role === "hr" ? "HR" : "Employee"}</span>
         </div>
 
         <button
@@ -62,7 +63,7 @@ function AuthPanel({ currentUser, isLoading, onLogin, onRegister, onLogout }) {
     <section className="side-card auth-panel">
       <div className="side-card-header">
         <h2>{mode === "login" ? "Login" : "Register"}</h2>
-        <p>Sign in to upload private documents and blend them into retrieval.</p>
+        <p>Sign in to ask about company documents and upload your own.</p>
       </div>
 
       <div className="auth-toggle">
@@ -94,7 +95,7 @@ function AuthPanel({ currentUser, isLoading, onLogin, onRegister, onLogout }) {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Password"
+          placeholder={mode === "register" ? "Password (8+ characters)" : "Password"}
           disabled={isLoading}
         />
         <button type="submit" className="primary-button" disabled={isLoading}>

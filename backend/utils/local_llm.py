@@ -96,7 +96,9 @@ def _get_llm() -> Any:
     return _llm
 
 
-def generate_reply(prompt: str, max_tokens: int = 256) -> tuple[str, dict[str, int]]:
+def generate_reply(
+    prompt: str, system_prompt: str, max_tokens: int = 400
+) -> tuple[str, dict[str, int]]:
     """Generate a chat reply from the local model for a fully-built prompt.
 
     Returns (reply, usage) where usage has "prompt_tokens" and
@@ -107,8 +109,11 @@ def generate_reply(prompt: str, max_tokens: int = 256) -> tuple[str, dict[str, i
     with _llm_lock:
         try:
             response = llm.create_chat_completion(
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.2,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=0.0,
                 max_tokens=max_tokens,
             )
         except Exception as exc:  # pragma: no cover - depends on runtime environment

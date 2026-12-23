@@ -17,7 +17,7 @@ BACKEND_DIR = SCRIPT_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from utils.chunking import chunk_text  # noqa: E402
+from utils.chunking import CHUNK_OVERLAP, CHUNK_SIZE, chunk_text  # noqa: E402
 from utils.embeddings import get_embedding  # noqa: E402
 
 
@@ -50,8 +50,8 @@ def load_docs(path: Path) -> list[dict[str, Any]]:
 
 def build_vector_store(
     docs: list[dict[str, Any]],
-    chunk_size: int = 300,
-    overlap: int = 50,
+    chunk_size: int = CHUNK_SIZE,
+    overlap: int = CHUNK_OVERLAP,
 ) -> list[dict[str, Any]]:
     """Chunk documents and generate embeddings for each chunk."""
     vector_store: list[dict[str, Any]] = []
@@ -83,6 +83,7 @@ def build_vector_store(
                 {
                     "content": chunk,
                     "vector": vector,
+                    "fileName": title,
                 }
             )
 
@@ -99,8 +100,8 @@ def save_vector_store(path: Path, vector_store: list[dict[str, Any]]) -> None:
 def ingest(
     docs_path: Path = DEFAULT_DOCS_PATH,
     output_path: Path = DEFAULT_OUTPUT_PATH,
-    chunk_size: int = 300,
-    overlap: int = 50,
+    chunk_size: int = CHUNK_SIZE,
+    overlap: int = CHUNK_OVERLAP,
 ) -> list[dict[str, Any]]:
     """Run full ingestion pipeline and write vector store to disk."""
     docs = load_docs(docs_path)
@@ -127,14 +128,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--chunk-size",
         type=int,
-        default=300,
-        help="Maximum words per chunk (default: 300).",
+        default=CHUNK_SIZE,
+        help=f"Maximum words per chunk (default: {CHUNK_SIZE}).",
     )
     parser.add_argument(
         "--overlap",
         type=int,
-        default=50,
-        help="Number of overlapping words between chunks (default: 50).",
+        default=CHUNK_OVERLAP,
+        help=f"Number of overlapping words between chunks (default: {CHUNK_OVERLAP}).",
     )
     return parser.parse_args()
 

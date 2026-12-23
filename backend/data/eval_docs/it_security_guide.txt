@@ -1,0 +1,9 @@
+Company X IT and Security Guide
+
+Passwords. Passwords must have at least 14 characters and are changed every 180 days. Multi-factor authentication is mandatory for email, the VPN and the source code repository. Never share a password with anyone, including the IT helpdesk.
+
+Laptops. Each employee is issued one laptop that is replaced every four years. Lost or stolen laptops must be reported to the IT helpdesk within two hours so the device can be locked and wiped remotely.
+
+VPN access. The VPN client is called SecureGate. Connect to the Pune gateway by default and use the Bengaluru gateway if Pune is unavailable. VPN sessions end automatically after ten hours.
+
+Helpdesk. The IT helpdesk is open from 8 AM to 8 PM on working days and can be reached on extension 4400. Hardware requests take three to five working days.

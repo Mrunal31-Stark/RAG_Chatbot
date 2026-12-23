@@ -14,6 +14,16 @@ _model: Any | None = None
 _model_lock = threading.Lock()
 
 
+def _check_scores(model: Any) -> None:
+    """Reject a model that loads from an incomplete cache and scores everything alike."""
+    question = "what is the capital of France"
+    good, bad = model.predict(
+        [(question, "Paris is the capital of France."), (question, "Bananas are yellow.")]
+    )
+    if good - bad < 5:
+        raise RuntimeError(f"reranker cannot tell passages apart ({good:.1f} vs {bad:.1f})")
+
+
 def _get_model() -> Any | None:
     """Create/reuse the local cross-encoder model."""
     global _model
@@ -33,23 +43,19 @@ def _get_model() -> Any | None:
             )
             return None
 
-        try:
-            _model = CrossEncoder(RERANKER_MODEL)
-        except Exception as exc:
-            # A flaky network can break an incidental metadata check (e.g. an
-            # optional processor_config.json probe) even though the model
-            # files themselves are already fully cached. Retry local-only
-            # before giving up.
-            logger.warning(
-                "Online load of reranker model '%s' failed (%s); retrying from local cache.",
-                RERANKER_MODEL,
-                exc,
-            )
+        for local_only in (True, False):
             try:
-                _model = CrossEncoder(RERANKER_MODEL, local_files_only=True)
-            except Exception as exc2:  # pragma: no cover - depends on model download/cache
-                logger.error("Failed to load reranker model '%s': %s", RERANKER_MODEL, exc2)
-                return None
+                model = CrossEncoder(RERANKER_MODEL, local_files_only=local_only)
+                _check_scores(model)
+            except Exception as exc:
+                logger.warning(
+                    "Reranker load failed (local_files_only=%s): %s", local_only, exc
+                )
+                continue
+            _model = model
+            break
+        else:
+            logger.error("Reranker '%s' is unavailable.", RERANKER_MODEL)
 
     return _model
 
@@ -74,7 +80,7 @@ def rerank(
 
     pairs = [(query, candidate.get("content", "")) for candidate in candidates]
     try:
-        scores = model.predict(pairs)
+        scores = model.predict(pairs, show_progress_bar=False)
     except Exception as exc:  # pragma: no cover - depends on runtime environment
         logger.error("Reranking failed: %s", exc)
         return candidates[:top_k]

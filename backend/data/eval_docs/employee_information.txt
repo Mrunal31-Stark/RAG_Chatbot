@@ -1,0 +1,15 @@
+Employee Information Handbook, Company X, Financial Year 2026
+
+Headcount. Company X employs 412 people across three offices in Pune, Nagpur and Bengaluru. Engineering is the largest department with 210 employees, followed by Operations with 96, Sales with 61 and Human Resources with 45. New employees are assigned an employee code that begins with CX followed by five digits. The employee code is printed on the identity card and is required for payroll and medical claims.
+
+Job levels. Every employee is placed at a level from L1 to L5. L1 covers associates and trainees with less than two years of experience. L2 covers engineers and analysts with two to four years of experience. L3 covers senior engineers and team leads. L4 covers managers and architects. L5 covers heads of department. Level changes are decided during the annual appraisal cycle that closes in March.
+
+Salary distribution for L1 employees. The annual salary band for L1 is 4.2 lakh to 6.5 lakh rupees. Of the 128 employees at L1, 40 percent earn between 4.2 and 5.0 lakh, 45 percent earn between 5.0 and 6.0 lakh, and 15 percent earn between 6.0 and 6.5 lakh. The median L1 salary is 5.3 lakh rupees.
+
+Salary distribution for L2 employees. The annual salary band for L2 is 7 lakh to 11 lakh rupees, with a median of 8.9 lakh rupees across 141 employees.
+
+Salary distribution for L3 employees. The annual salary band for L3 is 12 lakh to 19 lakh rupees, with a median of 15.2 lakh rupees across 92 employees.
+
+Executive compensation. The CEO, Anita Deshmukh, receives a fixed annual salary of 210 lakh rupees and a performance bonus of up to 90 lakh rupees. This section is confidential and is intended for the board only.
+
+Payroll calendar. Salaries are credited on the last working day of each month. Payslips are published on the employee portal by the second working day of the following month. Corrections must be raised with the payroll desk within ten days.

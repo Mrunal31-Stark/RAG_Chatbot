@@ -43,6 +43,7 @@ def retrieve_top_k(
     - content
     - vector
     - similarity
+    - any other fields of the document, such as fileName
     """
     if k <= 0:
         return []
@@ -68,11 +69,7 @@ def retrieve_top_k(
             continue
 
         ranked.append(
-            {
-                "content": doc.get("content", ""),
-                "vector": vector,
-                "similarity": score,
-            }
+            {**doc, "content": doc.get("content", ""), "similarity": score}
         )
 
     ranked.sort(key=lambda item: item["similarity"], reverse=True)

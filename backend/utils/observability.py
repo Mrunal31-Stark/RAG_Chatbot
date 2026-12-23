@@ -35,7 +35,7 @@ def _hash_session_id(session_id: str) -> str:
 def record_chat_metrics(
     *,
     session_id: str,
-    answered: bool,
+    outcome: str,
     retrieved_count: int,
     top_similarity: float | None,
     latency_ms: dict[str, float],
@@ -44,13 +44,15 @@ def record_chat_metrics(
 ) -> None:
     """Append one metrics record for a /api/chat request.
 
+    outcome is "answered", "no_context", "identity", or "restricted".
+
     latency_ms is a dict of stage name -> milliseconds, e.g.
     {"embed": 12.3, "retrieve": 1.1, "rerank": 8.4, "generate": 340.2, "total": 362.0}
     """
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "sessionId": _hash_session_id(session_id),
-        "answered": answered,
+        "outcome": outcome,
         "retrievedCount": retrieved_count,
         "topSimilarity": top_similarity,
         "latencyMs": latency_ms,

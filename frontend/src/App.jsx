@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 import AuthPanel from "./components/AuthPanel";
@@ -6,17 +6,19 @@ import ChatInput from "./components/ChatInput";
 import ChatWindow from "./components/ChatWindow";
 import UploadPanel from "./components/UploadPanel";
 import {
+  getSession,
   loginUser,
+  logoutUser,
   registerUser,
   sendChatMessage,
-  uploadDocument,
+  uploadDocuments,
 } from "./services/api";
 
 
 const SESSION_STORAGE_KEY = "rag_assistant_session_id";
 const USERNAME_STORAGE_KEY = "rag_assistant_username";
-const WELCOME_MESSAGE =
-  "Ask me anything about machine learning, deep learning, NLP, or model training.";
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || "Company X";
+const WELCOME_MESSAGE = `Hello, I am the ${COMPANY_NAME} support executive. Log in and ask me about company documents and policies.`;
 
 
 function createMessage(role, content, options = {}) {
@@ -27,6 +29,7 @@ function createMessage(role, content, options = {}) {
     timestamp: Date.now(),
     retrievedChunks:
       typeof options.retrievedChunks === "number" ? options.retrievedChunks : null,
+    sources: Array.isArray(options.sources) ? options.sources : [],
   };
 }
 
@@ -67,6 +70,7 @@ function getStoredUsername() {
 function App() {
   const [sessionId, setSessionId] = useState(() => getStoredSessionId());
   const [currentUser, setCurrentUser] = useState(() => getStoredUsername());
+  const [role, setRole] = useState("employee");
   const [messages, setMessages] = useState([createMessage("assistant", WELCOME_MESSAGE)]);
   const [error, setError] = useState("");
   const [isChatLoading, setIsChatLoading] = useState(false);
@@ -97,15 +101,50 @@ function App() {
     setError("");
   };
 
+  const continueAsGuest = (message) => {
+    const guestSessionId = uuidv4();
+    setCurrentUser("");
+    setRole("employee");
+    setSessionId(guestSessionId);
+    persistSession(guestSessionId, "");
+    resetConversation(message);
+  };
+
+  useEffect(() => {
+    if (!currentUser) {
+      return undefined;
+    }
+
+    let isCurrent = true;
+    getSession(sessionId)
+      .then((session) => {
+        if (!isCurrent) {
+          return;
+        }
+        if (session) {
+          setRole(session.role);
+        } else {
+          continueAsGuest("Your session has expired. Please log in again.");
+        }
+      })
+      .catch(() => {
+        // The backend is unreachable. Keep the session and let the next request report it.
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [sessionId, currentUser]);
+
   const handleAuthSuccess = (payload, actionLabel) => {
     const nextSessionId = payload.sessionId;
     const username = payload.username || "";
 
     setSessionId(nextSessionId);
     setCurrentUser(username);
+    setRole(payload.role || "employee");
     persistSession(nextSessionId, username);
     resetConversation(
-      `${actionLabel} successful. Your private uploads will now be included in retrieval.`
+      `${actionLabel} successful. I can now answer from the company documents and your uploads.`
     );
   };
 
@@ -130,11 +169,8 @@ function App() {
   };
 
   const handleLogout = () => {
-    const guestSessionId = uuidv4();
-    setCurrentUser("");
-    setSessionId(guestSessionId);
-    persistSession(guestSessionId, "");
-    resetConversation("Logged out. You can continue chatting as a guest.");
+    logoutUser(sessionId).catch(() => {});
+    continueAsGuest("Logged out. You can continue chatting as a guest.");
   };
 
   const handleSend = async (userInput) => {
@@ -162,7 +198,10 @@ function App() {
 
       setMessages((previous) => [
         ...previous,
-        createMessage("assistant", assistantReply, { retrievedChunks }),
+        createMessage("assistant", assistantReply, {
+          retrievedChunks,
+          sources: payload.sources,
+        }),
       ]);
     } catch (requestError) {
       setError(
@@ -175,10 +214,10 @@ function App() {
     }
   };
 
-  const handleUpload = async (file) => {
+  const handleUpload = async (files, audience) => {
     setIsUploadLoading(true);
     try {
-      return await uploadDocument({ sessionId, file });
+      return await uploadDocuments({ sessionId, files, audience });
     } finally {
       setIsUploadLoading(false);
     }
@@ -199,13 +238,16 @@ function App() {
         <aside className="sidebar">
           <AuthPanel
             currentUser={currentUser}
+            role={role}
             isLoading={isAuthLoading}
             onLogin={handleLogin}
             onRegister={handleRegister}
             onLogout={handleLogout}
           />
           <UploadPanel
+            key={currentUser}
             currentUser={currentUser}
+            role={role}
             isLoading={isUploadLoading}
             onUpload={handleUpload}
           />
@@ -214,8 +256,8 @@ function App() {
         <section className="chat-card">
           <header className="chat-header">
             <div>
-              <h1>AI Learning Assistant</h1>
-              <p>Global RAG + private user document retrieval</p>
+              <h1>{COMPANY_NAME} Support</h1>
+              <p>Answers from company documents and your uploads</p>
             </div>
 
             <div className="chat-header-actions">

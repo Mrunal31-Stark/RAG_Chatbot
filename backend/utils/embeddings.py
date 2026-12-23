@@ -34,10 +34,14 @@ def _get_model() -> Any | None:
             return None
 
         try:
-            _model = SentenceTransformer(EMBEDDING_MODEL)
-        except Exception as exc:  # pragma: no cover - depends on model download/cache
-            logger.error("Failed to load embedding model '%s': %s", EMBEDDING_MODEL, exc)
-            return None
+            # The local copy skips slow Hub checks; the first run falls through to a download.
+            _model = SentenceTransformer(EMBEDDING_MODEL, local_files_only=True)
+        except Exception:
+            try:
+                _model = SentenceTransformer(EMBEDDING_MODEL)
+            except Exception as exc:  # pragma: no cover - depends on model download/cache
+                logger.error("Failed to load embedding model '%s': %s", EMBEDDING_MODEL, exc)
+                return None
 
     return _model
 
@@ -57,7 +61,7 @@ def _embed(text: str) -> list[float]:
         return []
 
     try:
-        vector = model.encode(cleaned_text, normalize_embeddings=True)
+        vector = model.encode(cleaned_text, normalize_embeddings=True, show_progress_bar=False)
     except Exception as exc:  # pragma: no cover - depends on runtime environment
         logger.error("Embedding error: %s", exc)
         return []
@@ -68,6 +72,21 @@ def _embed(text: str) -> list[float]:
 def get_embedding(text: str) -> list[float]:
     """Generate document embedding vector."""
     return _embed(text)
+
+
+def get_embeddings(texts: list[str]) -> list[list[float]]:
+    """Generate document embedding vectors in one batch, or [] on failure."""
+    model = _get_model()
+    if model is None:
+        return []
+
+    try:
+        vectors = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+    except Exception as exc:  # pragma: no cover - depends on runtime environment
+        logger.error("Embedding error: %s", exc)
+        return []
+
+    return [[float(value) for value in vector] for vector in vectors]
 
 
 def get_query_embedding(text: str) -> list[float]:

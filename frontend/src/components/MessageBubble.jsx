@@ -33,6 +33,9 @@ function MessageBubble({ message }) {
         {isAssistant && typeof message.retrievedChunks === "number" && (
           <span className="chunk-count">Retrieved chunks: {message.retrievedChunks}</span>
         )}
+        {isAssistant && message.sources?.length > 0 && (
+          <span className="message-sources">Sources: {message.sources.join(", ")}</span>
+        )}
       </footer>
     </article>
   );

@@ -2,17 +2,35 @@
 
 from __future__ import annotations
 
+import re
 
-def chunk_text(text: str, chunk_size: int = 300, overlap: int = 50) -> list[str]:
-    """Split text into overlapping word chunks.
+
+# The embedding model reads at most 256 tokens, so longer chunks are only partly searchable.
+CHUNK_SIZE = 80
+CHUNK_OVERLAP = 20
+MAX_HEADING_WORDS = 6
+
+
+def _split_sentences(text: str, max_words: int) -> list[list[str]]:
+    """Split text into sentences as word lists, cutting any longer than max_words."""
+    pieces: list[list[str]] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        words = sentence.split()
+        pieces += [words[i : i + max_words] for i in range(0, len(words), max_words)]
+    return pieces
+
+
+def chunk_text(
+    text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
+) -> list[str]:
+    """Split text into chunks of whole sentences.
+
+    Cutting mid-sentence makes the LLM join the loose end to whatever chunk comes next.
 
     Args:
         text: Input text to split.
         chunk_size: Maximum words per chunk.
-        overlap: Number of words shared between consecutive chunks.
-
-    Returns:
-        A list of chunk strings.
+        overlap: Maximum words of trailing sentences repeated in the next chunk.
 
     Raises:
         ValueError: If chunk sizing arguments are invalid.
@@ -27,20 +45,20 @@ def chunk_text(text: str, chunk_size: int = 300, overlap: int = 50) -> list[str]
     if overlap >= chunk_size:
         raise ValueError("overlap must be smaller than chunk_size")
 
-    words = text.split()
-    if not words:
-        return []
-
-    step = chunk_size - overlap
     chunks: list[str] = []
+    current: list[list[str]] = []
 
-    for start in range(0, len(words), step):
-        chunk_words = words[start : start + chunk_size]
-        if not chunk_words:
-            break
-        chunks.append(" ".join(chunk_words))
-        if start + chunk_size >= len(words):
-            break
+    for sentence in _split_sentences(text, chunk_size):
+        if current and sum(map(len, current)) + len(sentence) > chunk_size:
+            limit = min(overlap, chunk_size - len(sentence))
+            # A heading such as "Exit policy." belongs with the text after it.
+            has_heading = len(current) > 1 and len(current[-1]) <= min(MAX_HEADING_WORDS, limit)
+            complete = current[:-1] if has_heading else current
+            chunks.append(" ".join(word for part in complete for word in part))
+            while current and sum(map(len, current)) > limit:
+                current.pop(0)
+        current.append(sentence)
 
+    if current:
+        chunks.append(" ".join(word for part in current for word in part))
     return chunks
-

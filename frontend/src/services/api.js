@@ -58,10 +58,11 @@ export async function loginUser({ username, password }) {
 }
 
 
-export async function uploadDocument({ sessionId, file }) {
+export async function uploadDocuments({ sessionId, files, audience }) {
   const formData = new FormData();
   formData.append("sessionId", sessionId);
-  formData.append("file", file);
+  formData.append("audience", audience);
+  files.forEach((file) => formData.append("files", file));
 
   const response = await fetch(`${getBaseUrl()}/api/upload`, {
     method: "POST",
@@ -72,10 +73,24 @@ export async function uploadDocument({ sessionId, file }) {
 }
 
 
-export async function getSessionDebugInfo(sessionId) {
-  const response = await fetch(
-    `${getBaseUrl()}/api/debug/session/${encodeURIComponent(sessionId)}`
-  );
+export async function getSession(sessionId) {
+  const response = await fetch(`${getBaseUrl()}/api/session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
 
+  if (response.status === 401) {
+    return null;
+  }
   return parseResponse(response);
+}
+
+
+export async function logoutUser(sessionId) {
+  await fetch(`${getBaseUrl()}/api/logout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
 }

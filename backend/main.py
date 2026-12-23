@@ -74,10 +74,10 @@ async def validation_exception_handler(
                 status_code=400,
                 content={"error": "message is required."},
             )
-        if "file" in location:
+        if "files" in location:
             return JSONResponse(
                 status_code=400,
-                content={"error": "file is required."},
+                content={"error": "at least one file is required."},
             )
 
     return JSONResponse(

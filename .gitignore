@@ -4,8 +4,9 @@ backend/__pycache__/
 backend/**/*.pyc
 backend/.env
 backend/models/
-backend/data/user_documents.json
+backend/data/user_documents.*
 backend/data/metrics.jsonl
+backend/data/accounts.db*
 
 # Local MCP tooling config (machine-specific absolute paths)
 .mcp.json

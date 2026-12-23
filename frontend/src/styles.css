@@ -150,6 +150,23 @@ body {
   box-shadow: 0 0 0 3px rgba(133, 169, 207, 0.22);
 }
 
+.audience-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.audience-field select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(183, 200, 215, 0.95);
+  border-radius: 14px;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  background: var(--surface-strong);
+}
+
 .primary-button {
   background: var(--accent);
   color: #ffffff;
@@ -186,6 +203,17 @@ body {
   font-size: 0.9rem;
 }
 
+.upload-results {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.upload-results .error {
+  color: var(--danger-text);
+}
+
 .upload-status.success {
   color: var(--success-text);
 }
@@ -196,6 +224,12 @@ body {
   padding: 0.85rem 0.95rem;
   background: var(--surface-muted);
   border: 1px solid rgba(213, 223, 233, 0.9);
+}
+
+.account-role {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  color: #2f5d84;
 }
 
 .account-label {
@@ -317,6 +351,10 @@ body {
 
 .timestamp {
   color: var(--text-muted);
+}
+
+.message-sources {
+  overflow-wrap: anywhere;
 }
 
 .chunk-count {

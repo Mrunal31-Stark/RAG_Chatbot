@@ -3,6 +3,8 @@ __pycache__/
 **/__pycache__/
 *.pyc
 .env
-data/user_documents.json
+data/user_documents.*
+data/accounts.db*
+data/metrics.jsonl
 models/
 .docker_build.log

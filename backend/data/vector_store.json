@@ -386,7 +386,8 @@
       0.06607775390148163,
       0.04789333790540695,
       -0.03574341908097267
-    ]
+    ],
+    "fileName": "Machine Learning Basics"
   },
   {
     "content": "Deep learning uses neural networks with many layers to learn complex representations. Earlier layers often detect simple patterns, while deeper layers capture abstract concepts. It typically requires large datasets and high compute resources such as GPUs or TPUs. Common architectures include CNNs, RNNs, and Transformers for different problem types. Deep learning drives advances in speech recognition, language modeling, and image analysis.",
@@ -775,7 +776,8 @@
       0.02660907618701458,
       -0.0025222490075975657,
       -0.019542271271348
-    ]
+    ],
+    "fileName": "Deep Learning"
   },
   {
     "content": "Overfitting occurs when a model learns noise from training data instead of general patterns. A common sign is very high training accuracy but much lower validation accuracy. It is often caused by high model complexity, limited data, or data leakage. Regularization, dropout, early stopping, and cross-validation help reduce overfitting. Adding diverse training data and simplifying the model can improve generalization.",
@@ -1164,7 +1166,8 @@
       -0.079288050532341,
       -0.0330907478928566,
       0.051059696823358536
-    ]
+    ],
+    "fileName": "Overfitting"
   },
   {
     "content": "NLP enables computers to understand, analyze, and generate human language. Core tasks include tokenization, text classification, named entity recognition, and translation. Transformer models use attention mechanisms to capture context across long text sequences. Embeddings convert text into vectors so semantic similarity can be measured mathematically. In RAG systems, retrieval supplies grounded context to reduce hallucinations in generated answers.",
@@ -1553,7 +1556,8 @@
       0.06961776316165924,
       0.028388280421495438,
       0.009469304233789444
-    ]
+    ],
+    "fileName": "Natural Language Processing (NLP)"
   },
   {
     "content": "Computer vision focuses on extracting information from images and videos. Typical tasks include image classification, object detection, and semantic segmentation. Models such as CNNs and Vision Transformers learn spatial features from pixel data. Preprocessing often includes resizing, normalization, and augmentation for robustness. Performance depends on high-quality annotations and coverage of real-world variability.",
@@ -1942,7 +1946,8 @@
       0.0550757460296154,
       -0.015233872458338737,
       -0.048975009471178055
-    ]
+    ],
+    "fileName": "Computer Vision"
   },
   {
     "content": "Model evaluation measures how well a trained model performs on unseen data. For classification, common metrics are precision, recall, F1-score, and ROC-AUC. For regression, MAE, MSE, RMSE, and R-squared are widely used. A confusion matrix highlights which classes are being confused and where errors concentrate. Reliable evaluation uses validation splits or cross-validation aligned with business objectives.",
@@ -2331,7 +2336,8 @@
       0.021446026861667633,
       0.009705746546387672,
       -0.005025987513363361
-    ]
+    ],
+    "fileName": "Model Evaluation"
   },
   {
     "content": "Training is the phase where model parameters are updated by minimizing a loss function. Inference is the phase where a fixed model produces predictions for new inputs. Training is usually compute-intensive and batch-oriented, often done offline. Inference prioritizes low latency, high throughput, and operational reliability. Consistent preprocessing between training and inference is essential to avoid performance drift.",
@@ -2720,7 +2726,8 @@
       0.04451477900147438,
       -0.017656724900007248,
       -0.056344881653785706
-    ]
+    ],
+    "fileName": "Training vs Inference"
   },
   {
     "content": "A neural network is composed of layers of neurons connected by weighted links. Each neuron applies a weighted sum and nonlinear activation to transform inputs. Backpropagation computes gradients, and optimizers like Adam update model weights. Depth, width, normalization, and learning rate choices affect accuracy and stability. Modern architectures use techniques like residual connections to train deeper networks effectively.",
@@ -3109,6 +3116,7 @@
       0.052279505878686905,
       0.003140270709991455,
       -0.06928033381700516
-    ]
+    ],
+    "fileName": "Neural Networks"
   }
 ]
