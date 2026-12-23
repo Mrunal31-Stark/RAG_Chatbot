@@ -6,9 +6,24 @@ on-device.
 
 ## What it does
 
-A user registers/logs in, optionally uploads one or more documents (PDF/TXT/MD), and chats with an
-assistant that answers only from retrieved document context. If nothing relevant is found, it
-replies "I don't know" instead of guessing. Each answer lists the files it came from.
+The assistant acts as a company's support executive and answers employees' questions from company
+documents.
+
+- **Multiple files:** upload up to 10 PDF, TXT, or MD files at once. One question can draw on several
+  files, and files that don't match it are left out. Each answer lists the files it came from.
+- **Roles:** HR shares files with all employees or with HR only. Everyone can add private files.
+- **Grounded answers:** if no document covers the question, the reply is "I don't know".
+- **Company persona:** it never presents itself as an AI model, and it refuses questions about an
+  individual's pay unless the user is HR.
+
+For example, with an employee handbook and a policy manual uploaded:
+
+| Question | Files used |
+|---|---|
+| What is the salary distribution for L1, and what are the policies on benefits? | both |
+| What are the policies regarding employee benefits? | policy manual only |
+| Who are you? | none, fixed reply |
+| What is the salary of the CEO? | none, refused unless the user is HR |
 
 ## Architecture
 
@@ -28,7 +43,7 @@ backend/
     local_llm.py        Local chat generation (Qwen2.5-1.5B-Instruct GGUF via llama-cpp-python)
     chunking.py         Sentence-aware chunker (up to 80 words, 20-word overlap)
     similarity.py       Cosine similarity + top-k retrieval
-    reranking.py         Cross-encoder reranking of retrieved candidates
+    reranking.py        Cross-encoder reranking of retrieved candidates
     observability.py    Per-request latency/token/grounding metrics -> data/metrics.jsonl
     accounts.py         Users, roles, and sessions (SQLite)
     runtime_store.py    Uploaded chunks, who may read them, and chat history
@@ -111,14 +126,18 @@ copy .env.example .env
 python scripts/ingest.py
 ```
 
-No API key needed. On first use, two models download automatically and are cached locally:
-- `sentence-transformers/all-MiniLM-L6-v2` (embeddings + reranker base)
+No API key needed. On first use, three models download automatically and are cached locally:
+- `sentence-transformers/all-MiniLM-L6-v2` (embeddings)
+- `cross-encoder/ms-marco-MiniLM-L-6-v2` (reranking)
 - `Qwen2.5-1.5B-Instruct` GGUF (~1GB, chat generation) → `backend/models/`
 
 Run the server:
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --host 127.0.0.1 --port 8000
 ```
+
+This accepts connections from your own computer only. Read [Known limitations](#known-limitations)
+before opening it to others.
 
 Set `COMPANY_NAME` in `backend/.env` to change the company the assistant represents (and
 `VITE_COMPANY_NAME` in `frontend/.env` for the page title).
@@ -150,7 +169,7 @@ Run:
 npm run dev
 ```
 
-Frontend runs at `http://localhost:5173` and checks backend health at `<VITE_API_URL>/health`.
+The frontend runs at `http://localhost:5173`.
 
 ## API
 
@@ -168,9 +187,18 @@ Frontend runs at `http://localhost:5173` and checks backend health at `<VITE_API
 - Accounts and sessions are stored in `backend/data/accounts.db` and uploaded chunks in
   `backend/data/user_documents.json`. Both survive restarts and are excluded from git and Docker
   images. Chat history is in memory only.
-- Passwords are stored as bcrypt hashes and session tokens as SHA-256 hashes. There is no password
-  reset and no limit on login attempts yet, so don't expose the app to the internet as is.
-- The rules about pay are a safety net, not access control: they match common wording. Share a file
-  with all employees only if every employee may read all of it.
+- Passwords are stored as bcrypt hashes and session tokens as SHA-256 hashes.
 - `backend/data/metrics.jsonl` stores hashed session correlation ids, never raw session tokens.
 - See `backend/README.md` for Hugging Face Spaces deployment notes.
+
+## Known limitations
+
+- **Open registration:** anyone who can reach the app can create an employee account and read every
+  file shared with all employees. There is also no password reset and no limit on login attempts, so
+  don't expose the app to the internet as is.
+- **Pay rules are a safety net, not access control:** they match common wording and miss others, such
+  as pay listed next to just a name. Upload any file with individual salaries as HR only.
+- **No delete button:** HR can withdraw a shared file by uploading it again as HR only.
+- **Small model:** answers can leave out details. `evaluate.py` currently passes 21 of 22 cases; the
+  miss is an answer that omits a deadline. Replies take several seconds on a CPU, and long ones up to
+  about 30.
